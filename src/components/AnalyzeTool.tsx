@@ -49,7 +49,7 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
     setAiExplanation('');
 
     const ruleResult = analyzeMessage(textToAnalyze, langMode === 'auto' ? 'auto' : langMode as any);
-    await dbStore.incrementAnalyses(ruleResult.riskLevel);
+    dbStore.incrementAnalyses(ruleResult.riskLevel);
     setResult(ruleResult);
 
     // AI Explanation & Voice Alert for High Risk
@@ -72,7 +72,6 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
         if (hasPermissions && 'Notification' in window && Notification.permission === 'granted') {
           new Notification(t.warningTitle, {
             body: t.fraudDetected,
-            icon: '/shield-icon.png'
           });
         }
       }
@@ -112,9 +111,9 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
         toast({
           variant: "destructive",
           title: "Permission Denied",
-          description: "Live notifications will be limited.",
+          description: "Live notifications will be limited to within the app.",
         });
-        setHasPermissions(true); // Allow local simulation even if browser notify fails
+        setHasPermissions(true); // Allow local simulation
         setIsLiveActive(true);
       }
     } else {
@@ -125,17 +124,17 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
 
   const simulateIncomingScam = () => {
     const scams = [
-      "URGENT: Your HDFC account will be blocked today. Update KYC immediately at http://bit.ly/hdfc-secure-update",
-      "Congratulations! You won a lottery of 50,000 INR. Click here to claim: http://win-now.site/claim",
-      "UPI Transaction of 12,000 INR pending. Verify now to avoid suspension: http://upi-verify.xyz"
+      "URGENT: Your bank account will be suspended today. Verify identity immediately to avoid closure: http://bit.ly/bank-security-now",
+      "Congratulations! You've won a cash prize of 25,000 INR. Claim your reward here: http://win-now.site/claim-lucky",
+      "UPI Transaction of 8,500 INR pending. Click to approve or reject: http://upi-verify.xyz/auth"
     ];
     const randomScam = scams[Math.floor(Math.random() * scams.length)];
     setMessage(randomScam);
     toast({
-      title: "Simulated Attack Received",
-      description: "Intercepting malicious payload...",
+      title: "Malicious Message Intercepted",
+      description: "Analyzing threat payload...",
     });
-    setTimeout(() => handleAnalyze(randomScam), 1000);
+    setTimeout(() => handleAnalyze(randomScam), 1500);
   };
 
   const getRiskColor = (level: string) => {
@@ -163,7 +162,7 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{t.liveShield}</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{t.liveShield}</p>
               <p className="text-sm font-semibold">{isLiveActive ? t.monitoringActive : t.monitoringDisabled}</p>
             </div>
           </div>
@@ -173,15 +172,15 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
                 {t.grantPermissions}
               </Button>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 {isLiveActive && (
                   <Button 
                     size="sm" 
                     variant="outline" 
                     onClick={simulateIncomingScam}
-                    className="border-accent/30 text-accent hover:bg-accent/10 text-[10px] uppercase font-bold"
+                    className="border-accent/30 text-accent hover:bg-accent/10 text-[10px] uppercase font-bold h-8"
                   >
-                    <Zap className="w-3 h-3 mr-1" /> Simulate Attack
+                    <Zap className="w-3 h-3 mr-1" /> SIMULATE ATTACK
                   </Button>
                 )}
                 <Switch 
@@ -195,21 +194,21 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
         </CardContent>
       </Card>
 
-      <Card className="glass-card shadow-xl border-white/5">
+      <Card className="glass-card shadow-2xl border-white/5">
         <CardHeader>
-          <CardTitle className="text-xl font-semibold flex items-center gap-2">
+          <CardTitle className="text-xl font-bold flex items-center gap-2 uppercase tracking-tighter italic">
             <Radio className={`w-5 h-5 ${isAnalyzing ? 'text-primary animate-ping' : 'text-primary'}`} />
             {t.analyze}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-muted-foreground">{t.language}</label>
+            <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t.language}</label>
             <Select value={langMode} onValueChange={(val: any) => setLangMode(val)}>
-              <SelectTrigger className="w-full bg-background/50">
+              <SelectTrigger className="w-full bg-background/50 border-white/5 h-11">
                 <SelectValue placeholder={t.auto} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="glass-card">
                 <SelectItem value="auto">{t.auto}</SelectItem>
                 <SelectItem value="en">English</SelectItem>
                 <SelectItem value="ta">தமிழ்</SelectItem>
@@ -220,13 +219,13 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
 
           <Textarea 
             placeholder={t.pasteMessage} 
-            className="min-h-[150px] bg-background/50 focus-visible:ring-primary/50 text-base resize-none"
+            className="min-h-[160px] bg-background/50 border-white/5 focus-visible:ring-primary/50 text-base resize-none placeholder:text-muted-foreground/30 font-mono"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
           />
 
           <Button 
-            className="w-full h-12 text-lg font-semibold bg-primary hover:bg-primary/90 transition-all shadow-lg shadow-primary/20"
+            className="w-full h-12 text-lg font-black bg-primary hover:bg-primary/90 transition-all shadow-[0_0_20px_rgba(0,186,255,0.3)] uppercase italic"
             onClick={() => handleAnalyze()}
             disabled={isAnalyzing || !message.trim()}
           >
@@ -240,13 +239,13 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
           <div className={`h-1.5 w-full ${result.riskLevel === 'High' ? 'bg-red-500' : result.riskLevel === 'Medium' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
           <CardContent className="p-6 md:p-8 space-y-8">
             <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-              <div className="flex items-center gap-4">
-                <div className={`p-4 rounded-2xl ${getRiskColor(result.riskLevel)} border`}>
+              <div className="flex items-center gap-5">
+                <div className={`p-4 rounded-2xl ${getRiskColor(result.riskLevel)} border shadow-lg`}>
                   {getRiskIcon(result.riskLevel)}
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider">{t.riskLevel}</p>
-                  <p className={`text-2xl font-bold ${result.riskLevel === 'High' ? 'text-red-500' : result.riskLevel === 'Medium' ? 'text-amber-500' : 'text-emerald-500'}`}>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">{t.riskLevel}</p>
+                  <p className={`text-3xl font-black ${result.riskLevel === 'High' ? 'text-red-500' : result.riskLevel === 'Medium' ? 'text-amber-500' : 'text-emerald-500'} uppercase italic`}>
                     {t[result.riskLevel.toLowerCase() as keyof typeof t]}
                   </p>
                 </div>
@@ -255,37 +254,38 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
               <div className="flex flex-col items-center">
                 <div className="relative flex items-center justify-center">
                   <svg className="w-24 h-24 transform -rotate-90">
-                    <circle cx="48" cy="48" r="42" fill="none" stroke="currentColor" strokeWidth="8" className="text-muted/30" />
-                    <circle cx="48" cy="48" r="42" fill="none" stroke="currentColor" strokeWidth="8" 
+                    <circle cx="48" cy="48" r="42" fill="none" stroke="currentColor" strokeWidth="10" className="text-muted/20" />
+                    <circle cx="48" cy="48" r="42" fill="none" stroke="currentColor" strokeWidth="10" 
                       strokeDasharray={2 * Math.PI * 42} 
                       strokeDashoffset={2 * Math.PI * 42 * (1 - result.riskScore / 100)} 
-                      className={result.riskLevel === 'High' ? 'text-red-500' : result.riskLevel === 'Medium' ? 'text-amber-500' : 'text-emerald-500'}
+                      className={`${result.riskLevel === 'High' ? 'text-red-500' : result.riskLevel === 'Medium' ? 'text-amber-500' : 'text-emerald-500'} transition-all duration-1000 ease-out`}
+                      strokeLinecap="round"
                     />
                   </svg>
-                  <span className="absolute text-2xl font-black">{result.riskScore}</span>
+                  <span className="absolute text-2xl font-black tracking-tighter">{result.riskScore}</span>
                 </div>
-                <p className="text-xs font-bold text-muted-foreground mt-2 uppercase">{t.riskScore}</p>
+                <p className="text-[10px] font-black text-muted-foreground mt-2 uppercase tracking-widest">{t.riskScore}</p>
               </div>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="space-y-3">
-                <h3 className="font-semibold text-lg border-b pb-2 border-white/10">{t.reasons}</h3>
-                <ul className="space-y-2">
+            <div className="grid md:grid-cols-2 gap-8">
+              <div className="space-y-4">
+                <h3 className="font-bold text-xs uppercase tracking-[0.2em] text-muted-foreground border-b border-white/10 pb-2">{t.reasons}</h3>
+                <ul className="space-y-3">
                   {result.reasons.map((reason, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 flex-shrink-0" />
+                    <li key={i} className="flex items-start gap-3 text-sm text-foreground/80 leading-relaxed">
+                      <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 flex-shrink-0 shadow-[0_0_8px_rgba(0,186,255,0.6)]" />
                       {reason}
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="space-y-3">
-                <h3 className="font-semibold text-lg border-b pb-2 border-white/10">{t.indicators}</h3>
+              <div className="space-y-4">
+                <h3 className="font-bold text-xs uppercase tracking-[0.2em] text-muted-foreground border-b border-white/10 pb-2">{t.indicators}</h3>
                 <div className="flex flex-wrap gap-2">
                   {result.detectedCategories.map((cat, i) => (
-                    <Badge key={i} variant="secondary" className="px-3 py-1 bg-accent/20 text-accent border-accent/20">
+                    <Badge key={i} variant="secondary" className="px-3 py-1 bg-primary/10 text-primary border-primary/20 font-bold uppercase text-[10px]">
                       {t[cat.replace(' ', '').toLowerCase() as keyof typeof t] || cat}
                     </Badge>
                   ))}
@@ -294,20 +294,20 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
             </div>
 
             {aiExplanation && (
-              <div className="bg-primary/5 p-4 rounded-xl border border-primary/10 space-y-4">
+              <div className="bg-primary/5 p-5 rounded-2xl border border-primary/10 space-y-4 shadow-inner">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-primary flex items-center gap-2 uppercase tracking-widest">
-                    <Volume2 className={`w-4 h-4 ${isVoiceLoading ? 'animate-pulse' : ''}`} /> AI Audio Analysis
+                  <h3 className="text-[10px] font-black text-primary flex items-center gap-2 uppercase tracking-[0.3em]">
+                    <Volume2 className={`w-4 h-4 ${isVoiceLoading ? 'animate-pulse' : ''}`} /> AI SECURITY ANALYSIS
                   </h3>
-                  {isVoiceLoading && <span className="text-[10px] text-muted-foreground animate-pulse">{t.voiceAlertLoading}</span>}
+                  {isVoiceLoading && <span className="text-[9px] text-muted-foreground animate-pulse font-bold">{t.voiceAlertLoading}</span>}
                 </div>
-                <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/90">{aiExplanation}</p>
+                <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/90 italic font-medium">{aiExplanation}</p>
               </div>
             )}
 
             <Button 
               variant="outline" 
-              className="w-full border-primary/30 hover:bg-primary/5 text-primary"
+              className="w-full h-11 border-primary/30 hover:bg-primary/10 text-primary font-bold uppercase italic text-xs tracking-widest"
               onClick={() => onReport({
                 title: `${result.riskLevel} Risk Message Detected`,
                 desc: message,
@@ -323,25 +323,25 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
 
       {/* Real-time Fraud Alert Popup */}
       <AlertDialog open={showFraudPopup} onOpenChange={setShowFraudPopup}>
-        <AlertDialogContent className="glass-card border-red-500/50 max-w-md">
+        <AlertDialogContent className="glass-card border-red-500/40 max-w-sm">
           <AlertDialogHeader>
-            <div className="mx-auto w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mb-4">
-              <ShieldAlert className="w-10 h-10 text-red-500 animate-bounce" />
+            <div className="mx-auto w-20 h-20 bg-red-500/20 rounded-full flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(239,68,68,0.3)]">
+              <ShieldAlert className="w-12 h-12 text-red-500 animate-bounce" />
             </div>
-            <AlertDialogTitle className="text-2xl font-black text-red-500 text-center uppercase italic tracking-tighter">
+            <AlertDialogTitle className="text-2xl font-black text-red-500 text-center uppercase italic tracking-tighter leading-none">
               {t.warningTitle}
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-center text-foreground font-medium p-4 bg-red-500/5 rounded-lg border border-red-500/10">
+            <AlertDialogDescription className="text-center text-foreground font-bold p-5 bg-red-500/10 rounded-xl border border-red-500/20 mt-4">
               {t.fraudDetected}
               <br />
-              <span className="text-xs text-muted-foreground block mt-2">
-                System identification ID: FS-{Math.floor(Math.random()*10000)}
+              <span className="text-[9px] text-muted-foreground block mt-3 font-mono opacity-50">
+                THREAT ID: FS-{Math.floor(Math.random()*100000)} | PROTOCOL: SIGMA-9
               </span>
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction className="bg-red-500 hover:bg-red-600 text-white font-bold w-full uppercase">
-              OK, I UNDERSTAND
+          <AlertDialogFooter className="mt-6">
+            <AlertDialogAction className="bg-red-500 hover:bg-red-600 text-white font-black w-full uppercase h-12 rounded-xl">
+              CONFIRM & SECURE
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

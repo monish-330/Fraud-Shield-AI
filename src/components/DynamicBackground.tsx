@@ -16,8 +16,8 @@ export function DynamicBackground() {
 
     let animationFrameId: number;
     let particles: Particle[] = [];
-    const particleCount = 45;
-    const connectionDistance = 160;
+    const particleCount = 50;
+    const connectionDistance = 180;
 
     class Particle {
       x: number;
@@ -29,9 +29,9 @@ export function DynamicBackground() {
       constructor(width: number, height: number) {
         this.x = Math.random() * width;
         this.y = Math.random() * height;
-        this.vx = (Math.random() - 0.5) * 0.6;
-        this.vy = (Math.random() - 0.5) * 0.6;
-        this.size = Math.random() * 2.5 + 1;
+        this.vx = (Math.random() - 0.5) * 0.7;
+        this.vy = (Math.random() - 0.5) * 0.7;
+        this.size = Math.random() * 3 + 1;
       }
 
       update(width: number, height: number) {
@@ -45,7 +45,7 @@ export function DynamicBackground() {
       draw(context: CanvasRenderingContext2D) {
         context.beginPath();
         context.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-        context.fillStyle = 'rgba(0, 186, 255, 0.6)';
+        context.fillStyle = 'rgba(0, 186, 255, 0.7)';
         context.fill();
       }
     }
@@ -80,7 +80,7 @@ export function DynamicBackground() {
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `rgba(0, 186, 255, ${0.3 * (1 - dist / connectionDistance)})`;
+            ctx.strokeStyle = `rgba(0, 186, 255, ${0.4 * (1 - dist / connectionDistance)})`;
             ctx.lineWidth = 1;
             ctx.stroke();
           }
@@ -103,53 +103,44 @@ export function DynamicBackground() {
   if (!mounted) return null;
 
   return (
-    <div className="fixed inset-0 -z-10 overflow-hidden bg-[#05070a]">
-      {/* Background Glows - Increased opacity for brightness */}
-      <div className="absolute top-[-15%] left-[-10%] w-[60%] h-[60%] rounded-full bg-primary/20 blur-[140px] animate-glow" />
-      <div className="absolute bottom-[-15%] right-[-10%] w-[60%] h-[60%] rounded-full bg-secondary/20 blur-[140px] animate-glow [animation-delay:4s]" />
-      <div className="absolute top-[20%] right-[10%] w-[40%] h-[40%] rounded-full bg-accent/10 blur-[120px] animate-glow [animation-delay:2s]" />
+    <div className="fixed inset-0 -z-10 overflow-hidden bg-[#030406]">
+      {/* Background Glows - Vibrant cybersecurity lights */}
+      <div className="absolute top-[-10%] left-[-10%] w-[70%] h-[70%] rounded-full bg-primary/25 blur-[120px] animate-glow" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[70%] h-[70%] rounded-full bg-secondary/25 blur-[120px] animate-glow [animation-delay:3s]" />
+      <div className="absolute top-[30%] left-[40%] w-[30%] h-[30%] rounded-full bg-accent/15 blur-[100px] animate-glow [animation-delay:1.5s]" />
 
-      {/* Main Grid - Slightly more visible */}
-      <div className="absolute inset-0 cyber-grid opacity-30" />
+      {/* Main Grid - High visibility */}
+      <div className="absolute inset-0 cyber-grid opacity-40" />
 
-      {/* Network Nodes Canvas - Increased opacity */}
+      {/* Network Nodes Canvas */}
       <canvas 
         ref={canvasRef} 
-        className="absolute inset-0 opacity-60 pointer-events-none"
+        className="absolute inset-0 opacity-70 pointer-events-none"
       />
 
-      {/* Binary Stream Overlay - Slightly more visible */}
-      <div className="absolute inset-0 binary-stream select-none pointer-events-none overflow-hidden flex justify-around opacity-15">
-        {[...Array(14)].map((_, i) => (
+      {/* Binary Stream Overlay */}
+      <div className="absolute inset-0 binary-stream select-none pointer-events-none overflow-hidden flex justify-around opacity-20">
+        {[...Array(16)].map((_, i) => (
           <div 
             key={i} 
-            className="text-[10px] font-mono text-primary break-all w-5 animate-binary"
+            className="text-[11px] font-mono text-primary break-all w-6 animate-binary"
             style={{ 
-              animationDuration: `${15 + i * 4}s`,
-              animationDelay: `${i * -1.5}s`
+              animationDuration: `${12 + i * 3}s`,
+              animationDelay: `${i * -1.2}s`
             }}
           >
-            {Array(150).fill(0).map(() => (Math.random() > 0.5 ? '1' : '0')).join('')}
+            {Array(180).fill(0).map(() => (Math.random() > 0.5 ? '1' : '0')).join('')}
           </div>
         ))}
       </div>
 
       {/* Holographic Scanline */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="w-full h-[3px] bg-gradient-to-r from-transparent via-primary/40 to-transparent shadow-[0_0_25px_rgba(0,186,255,0.5)] animate-[scan_10s_linear_infinite]" />
+        <div className="w-full h-[4px] bg-gradient-to-r from-transparent via-primary/50 to-transparent shadow-[0_0_30px_rgba(0,186,255,0.6)] animate-scan" />
       </div>
 
-      {/* Radial Vignette - Lightened for overall brightness */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(5,7,10,0.4)_100%)]" />
-
-      <style jsx>{`
-        @keyframes scan {
-          0% { transform: translateY(-100%); opacity: 0; }
-          5% { opacity: 1; }
-          95% { opacity: 1; }
-          100% { transform: translateY(100vh); opacity: 0; }
-        }
-      `}</style>
+      {/* Radial Vignette */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(3,4,6,0.5)_100%)]" />
     </div>
   );
 }

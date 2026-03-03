@@ -24,7 +24,7 @@ async function toWav(
   rate = 24000,
   sampleWidth = 2
 ): Promise<string> {
-  // Dynamic import to handle environments where 'wav' might be tricky to resolve at build time
+  // Use a dynamic import to satisfy Turbopack environments
   const wav = await import('wav');
   
   return new Promise((resolve, reject) => {
