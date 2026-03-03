@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -8,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { analyzeMessage, AnalysisResult } from '@/lib/fraud-detector';
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle, AlertTriangle, CheckCircle2, Share2, Loader2, ShieldCheck, ShieldAlert, Radio, Volume2 } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Share2, Loader2, ShieldCheck, ShieldAlert, Radio, Volume2, Zap } from 'lucide-react';
 import { fraudExplanationGenerator } from '@/ai/flows/fraud-explanation-generator';
 import { generateVoiceAlert } from '@/ai/flows/voice-alert-flow';
 import { dbStore } from '@/lib/store';
@@ -22,10 +23,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { useToast } from '@/hooks/use-toast';
 
 export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, desc: string, score: number}) => void }) {
   const { t, language } = useLanguage();
+  const { toast } = useToast();
   const [message, setMessage] = useState('');
   const [langMode, setLangMode] = useState<'auto' | 'en' | 'ta' | 'hi'>('auto');
   const [result, setResult] = useState<AnalysisResult | null>(null);
@@ -66,6 +68,14 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
       if (ruleResult.riskLevel === 'High') {
         setShowFraudPopup(true);
         triggerVoiceAlert(aiResult.explanation, ruleResult.languageUsed.toLowerCase().substring(0, 2) as any);
+        
+        // Browser Notification
+        if (hasPermissions && 'Notification' in window && Notification.permission === 'granted') {
+          new Notification(t.warningTitle, {
+            body: t.fraudDetected,
+            icon: '/shield-icon.png'
+          });
+        }
       }
     } catch (err) {
       console.error("AI augmentation failed", err);
@@ -89,9 +99,44 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
     }
   };
 
-  const grantPermissions = () => {
-    setHasPermissions(true);
-    setIsLiveActive(true);
+  const grantPermissions = async () => {
+    if ('Notification' in window) {
+      const permission = await Notification.requestPermission();
+      if (permission === 'granted') {
+        setHasPermissions(true);
+        setIsLiveActive(true);
+        toast({
+          title: t.permissionsGranted,
+          description: t.monitoringActive,
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Permission Denied",
+          description: "Live notifications will be limited.",
+        });
+        setHasPermissions(true); // Allow local simulation even if browser notify fails
+        setIsLiveActive(true);
+      }
+    } else {
+      setHasPermissions(true);
+      setIsLiveActive(true);
+    }
+  };
+
+  const simulateIncomingScam = () => {
+    const scams = [
+      "URGENT: Your HDFC account will be blocked today. Update KYC immediately at http://bit.ly/hdfc-secure-update",
+      "Congratulations! You won a lottery of 50,000 INR. Click here to claim: http://win-now.site/claim",
+      "UPI Transaction of 12,000 INR pending. Verify now to avoid suspension: http://upi-verify.xyz"
+    ];
+    const randomScam = scams[Math.floor(Math.random() * scams.length)];
+    setMessage(randomScam);
+    toast({
+      title: "Simulated Attack Received",
+      description: "Intercepting malicious payload...",
+    });
+    setTimeout(() => handleAnalyze(randomScam), 1000);
   };
 
   const getRiskColor = (level: string) => {
@@ -129,7 +174,17 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
                 {t.grantPermissions}
               </Button>
             ) : (
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-2">
+                {isLiveActive && (
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    onClick={simulateIncomingScam}
+                    className="border-accent/30 text-accent hover:bg-accent/10 text-[10px] uppercase font-bold"
+                  >
+                    <Zap className="w-3 h-3 mr-1" /> Simulate Attack
+                  </Button>
+                )}
                 <Switch 
                   id="live-mode" 
                   checked={isLiveActive} 

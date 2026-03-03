@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview This file implements a Genkit flow to generate voice alerts for fraud detections.
@@ -8,7 +9,6 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import {googleAI} from '@genkit-ai/google-genai';
-import wav from 'wav';
 
 const VoiceAlertInputSchema = z.object({
   text: z.string().describe('The warning text to convert to speech.'),
@@ -25,16 +25,19 @@ async function toWav(
   rate = 24000,
   sampleWidth = 2
 ): Promise<string> {
+  // Dynamic import to handle environments where 'wav' might be tricky to resolve at build time
+  const wav = await import('wav');
+  
   return new Promise((resolve, reject) => {
-    const writer = new wav.Writer({
+    const writer = new wav.default.Writer({
       channels,
       sampleRate: rate,
       bitDepth: sampleWidth * 8,
     });
 
-    let bufs = [] as any[];
+    let bufs: Buffer[] = [];
     writer.on('error', reject);
-    writer.on('data', function (d) {
+    writer.on('data', function (d: Buffer) {
       bufs.push(d);
     });
     writer.on('end', function () {
@@ -46,7 +49,11 @@ async function toWav(
   });
 }
 
-export const generateVoiceAlert = ai.defineFlow(
+export async function generateVoiceAlert(input: { text: string; language: 'en' | 'ta' | 'hi' }): Promise<{ audioDataUri: string }> {
+  return generateVoiceAlertFlow(input);
+}
+
+const generateVoiceAlertFlow = ai.defineFlow(
   {
     name: 'generateVoiceAlert',
     inputSchema: VoiceAlertInputSchema,
