@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '@/components/LanguageContext';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,9 +8,21 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { analyzeMessage, AnalysisResult } from '@/lib/fraud-detector';
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle, AlertTriangle, CheckCircle2, Share2, Loader2 } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Share2, Loader2, ShieldCheck, ShieldAlert, Radio, Volume2 } from 'lucide-react';
 import { fraudExplanationGenerator } from '@/ai/flows/fraud-explanation-generator';
+import { generateVoiceAlert } from '@/ai/flows/voice-alert-flow';
 import { dbStore } from '@/lib/store';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, desc: string, score: number}) => void }) {
   const { t, language } = useLanguage();
@@ -19,25 +31,30 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [aiExplanation, setAiExplanation] = useState<string>('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  
+  // Live Protection State
+  const [isLiveActive, setIsLiveActive] = useState(false);
+  const [hasPermissions, setHasPermissions] = useState(false);
+  const [showFraudPopup, setShowFraudPopup] = useState(false);
+  const [isVoiceLoading, setIsVoiceLoading] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const handleAnalyze = async () => {
-    if (!message.trim()) return;
+  const handleAnalyze = async (manualText?: string) => {
+    const textToAnalyze = manualText || message;
+    if (!textToAnalyze.trim()) return;
+    
     setIsAnalyzing(true);
     setResult(null);
     setAiExplanation('');
 
-    // Rule-based analysis
-    const ruleResult = analyzeMessage(message, langMode === 'auto' ? 'auto' : langMode as any);
-    
-    // Increment global stats
+    const ruleResult = analyzeMessage(textToAnalyze, langMode === 'auto' ? 'auto' : langMode as any);
     await dbStore.incrementAnalyses(ruleResult.riskLevel);
-    
     setResult(ruleResult);
 
-    // AI Explanation augmentation
+    // AI Explanation & Voice Alert for High Risk
     try {
       const aiResult = await fraudExplanationGenerator({
-        message,
+        message: textToAnalyze,
         languageUsed: ruleResult.languageUsed,
         riskScore: ruleResult.riskScore,
         riskLevel: ruleResult.riskLevel,
@@ -45,11 +62,36 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
         detectedCategories: ruleResult.detectedCategories
       });
       setAiExplanation(aiResult.explanation);
+
+      if (ruleResult.riskLevel === 'High') {
+        setShowFraudPopup(true);
+        triggerVoiceAlert(aiResult.explanation, ruleResult.languageUsed.toLowerCase().substring(0, 2) as any);
+      }
     } catch (err) {
-      console.error("AI explanation failed", err);
+      console.error("AI augmentation failed", err);
     }
 
     setIsAnalyzing(false);
+  };
+
+  const triggerVoiceAlert = async (text: string, lang: 'en' | 'ta' | 'hi') => {
+    setIsVoiceLoading(true);
+    try {
+      const { audioDataUri } = await generateVoiceAlert({ text: text.substring(0, 300), language: lang });
+      if (audioRef.current) {
+        audioRef.current.src = audioDataUri;
+        audioRef.current.play();
+      }
+    } catch (err) {
+      console.error("Voice alert failed", err);
+    } finally {
+      setIsVoiceLoading(false);
+    }
+  };
+
+  const grantPermissions = () => {
+    setHasPermissions(true);
+    setIsLiveActive(true);
   };
 
   const getRiskColor = (level: string) => {
@@ -66,10 +108,43 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
 
   return (
     <div className="space-y-6">
+      {/* Hidden Audio Element */}
+      <audio ref={audioRef} className="hidden" />
+
+      {/* Live Shield Status Bar */}
+      <Card className={`glass-card border-l-4 transition-all duration-500 ${isLiveActive ? 'border-l-accent' : 'border-l-muted'}`}>
+        <CardContent className="p-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`p-2 rounded-lg ${isLiveActive ? 'bg-accent/20 text-accent animate-pulse' : 'bg-muted text-muted-foreground'}`}>
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{t.liveShield}</p>
+              <p className="text-sm font-semibold">{isLiveActive ? t.monitoringActive : t.monitoringDisabled}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            {!hasPermissions ? (
+              <Button size="sm" onClick={grantPermissions} className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-[10px] uppercase">
+                {t.grantPermissions}
+              </Button>
+            ) : (
+              <div className="flex items-center space-x-2">
+                <Switch 
+                  id="live-mode" 
+                  checked={isLiveActive} 
+                  onCheckedChange={setIsLiveActive}
+                />
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
       <Card className="glass-card shadow-xl border-white/5">
         <CardHeader>
           <CardTitle className="text-xl font-semibold flex items-center gap-2">
-            <AlertCircle className="w-5 h-5 text-primary" />
+            <Radio className={`w-5 h-5 ${isAnalyzing ? 'text-primary animate-ping' : 'text-primary'}`} />
             {t.analyze}
           </CardTitle>
         </CardHeader>
@@ -98,7 +173,7 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
 
           <Button 
             className="w-full h-12 text-lg font-semibold bg-primary hover:bg-primary/90 transition-all shadow-lg shadow-primary/20"
-            onClick={handleAnalyze}
+            onClick={() => handleAnalyze()}
             disabled={isAnalyzing || !message.trim()}
           >
             {isAnalyzing ? <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> {t.check}...</> : t.check}
@@ -149,7 +224,6 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
                       {reason}
                     </li>
                   ))}
-                  {result.reasons.length === 0 && <li className="text-sm text-muted-foreground italic">No obvious red flags detected.</li>}
                 </ul>
               </div>
 
@@ -161,16 +235,18 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
                       {t[cat.replace(' ', '').toLowerCase() as keyof typeof t] || cat}
                     </Badge>
                   ))}
-                  {result.detectedCategories.length === 0 && <Badge variant="outline" className="opacity-50">None</Badge>}
                 </div>
               </div>
             </div>
 
             {aiExplanation && (
-              <div className="bg-primary/5 p-4 rounded-xl border border-primary/10 space-y-2">
-                <h3 className="text-sm font-bold text-primary flex items-center gap-2">
-                  <Globe className="w-4 h-4" /> AI Explanation
-                </h3>
+              <div className="bg-primary/5 p-4 rounded-xl border border-primary/10 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-primary flex items-center gap-2 uppercase tracking-widest">
+                    <Volume2 className={`w-4 h-4 ${isVoiceLoading ? 'animate-pulse' : ''}`} /> AI Audio Analysis
+                  </h3>
+                  {isVoiceLoading && <span className="text-[10px] text-muted-foreground animate-pulse">{t.voiceAlertLoading}</span>}
+                </div>
                 <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/90">{aiExplanation}</p>
               </div>
             )}
@@ -190,6 +266,32 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
           </CardContent>
         </Card>
       )}
+
+      {/* Real-time Fraud Alert Popup */}
+      <AlertDialog open={showFraudPopup} onOpenChange={setShowFraudPopup}>
+        <AlertDialogContent className="glass-card border-red-500/50 max-w-md">
+          <AlertDialogHeader>
+            <div className="mx-auto w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mb-4">
+              <ShieldAlert className="w-10 h-10 text-red-500 animate-bounce" />
+            </div>
+            <AlertDialogTitle className="text-2xl font-black text-red-500 text-center uppercase italic tracking-tighter">
+              {t.warningTitle}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-center text-foreground font-medium p-4 bg-red-500/5 rounded-lg border border-red-500/10">
+              {t.fraudDetected}
+              <br />
+              <span className="text-xs text-muted-foreground block mt-2">
+                System identification ID: FS-{Math.floor(Math.random()*10000)}
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction className="bg-red-500 hover:bg-red-600 text-white font-bold w-full uppercase">
+              OK, I UNDERSTAND
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
