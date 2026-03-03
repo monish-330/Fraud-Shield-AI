@@ -4,25 +4,25 @@
 
 @layer base {
   :root {
-    --background: 220 15% 8%;
-    --foreground: 210 20% 98%;
-    --card: 220 15% 12%;
-    --card-foreground: 210 20% 98%;
-    --popover: 220 15% 10%;
-    --popover-foreground: 210 20% 98%;
-    --primary: 211 88% 64%;
-    --primary-foreground: 220 15% 10%;
-    --secondary: 187 92% 47%;
-    --secondary-foreground: 220 15% 10%;
-    --muted: 220 15% 20%;
-    --muted-foreground: 215 15% 70%;
-    --accent: 187 92% 47%;
-    --accent-foreground: 220 15% 10%;
+    --background: 222 47% 4%;
+    --foreground: 210 40% 98%;
+    --card: 222 47% 6%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222 47% 5%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 191 91% 45%;
+    --primary-foreground: 222 47% 4%;
+    --secondary: 243 75% 59%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 222 47% 15%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 142 70% 45%;
+    --accent-foreground: 222 47% 4%;
     --destructive: 0 84% 60%;
-    --destructive-foreground: 210 20% 98%;
-    --border: 220 15% 18%;
-    --input: 220 15% 18%;
-    --ring: 211 88% 64%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 222 47% 12%;
+    --input: 222 47% 12%;
+    --ring: 191 91% 45%;
     --radius: 0.75rem;
   }
 }
@@ -32,44 +32,47 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-body antialiased;
+    @apply bg-background text-foreground font-body antialiased selection:bg-primary/30;
   }
 }
 
-.risk-low { color: #22c55e; }
+.risk-low { color: #10b981; }
 .risk-medium { color: #f59e0b; }
 .risk-high { color: #ef4444; }
 
 .glass-card {
-  background: rgba(20, 22, 26, 0.7);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(10, 12, 18, 0.75);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
 }
 
-.scanline {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0) 50%,
-    rgba(0, 186, 255, 0.05) 50.5%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  background-size: 100% 4px;
-  animation: scanline 10s linear infinite;
+.cyber-grid {
+  background-size: 50px 50px;
+  background-image: 
+    linear-gradient(to right, rgba(0, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 255, 255, 0.05) 1px, transparent 1px);
 }
 
-@keyframes scanline {
-  0% { transform: translateY(0); }
-  100% { transform: translateY(100%); }
+.binary-stream {
+  mask-image: linear-gradient(to bottom, transparent, black, transparent);
+  opacity: 0.15;
 }
 
-@keyframes pulse {
-  0%, 100% { opacity: 0.3; transform: scale(1); }
-  50% { opacity: 0.5; transform: scale(1.1); }
+@keyframes scroll-binary {
+  from { transform: translateY(0); }
+  to { transform: translateY(-50%); }
 }
 
-.animate-pulse {
-  animation: pulse 8s ease-in-out infinite;
+.animate-binary {
+  animation: scroll-binary 20s linear infinite;
+}
+
+@keyframes glow {
+  0%, 100% { opacity: 0.3; filter: blur(40px); }
+  50% { opacity: 0.6; filter: blur(60px); }
+}
+
+.animate-glow {
+  animation: glow 10s ease-in-out infinite;
 }
