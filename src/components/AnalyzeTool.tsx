@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -66,7 +67,7 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
 
       if (ruleResult.riskLevel === 'High') {
         setShowFraudPopup(true);
-        triggerVoiceAlert(aiResult.explanation, ruleResult.languageUsed.toLowerCase().substring(0, 2) as any);
+        triggerVoiceAlert(aiResult.explanation, language);
         
         // Browser Notification
         if (hasPermissions && 'Notification' in window && Notification.permission === 'granted') {
@@ -113,7 +114,7 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
           title: "Permission Denied",
           description: "Live notifications will be limited to within the app.",
         });
-        setHasPermissions(true); // Allow local simulation
+        setHasPermissions(true); 
         setIsLiveActive(true);
       }
     } else {
@@ -131,8 +132,8 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
     const randomScam = scams[Math.floor(Math.random() * scams.length)];
     setMessage(randomScam);
     toast({
-      title: "Malicious Message Intercepted",
-      description: "Analyzing threat payload...",
+      title: "Malicious Packet Intercepted",
+      description: "Decrypting threat signature...",
     });
     setTimeout(() => handleAnalyze(randomScam), 1500);
   };
@@ -151,10 +152,8 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
 
   return (
     <div className="space-y-6">
-      {/* Hidden Audio Element */}
       <audio ref={audioRef} className="hidden" />
 
-      {/* Live Shield Status Bar */}
       <Card className={`glass-card border-l-4 transition-all duration-500 ${isLiveActive ? 'border-l-accent' : 'border-l-muted'}`}>
         <CardContent className="p-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -321,7 +320,6 @@ export function AnalyzeTool({ onReport }: { onReport: (data: {title: string, des
         </Card>
       )}
 
-      {/* Real-time Fraud Alert Popup */}
       <AlertDialog open={showFraudPopup} onOpenChange={setShowFraudPopup}>
         <AlertDialogContent className="glass-card border-red-500/40 max-w-sm">
           <AlertDialogHeader>

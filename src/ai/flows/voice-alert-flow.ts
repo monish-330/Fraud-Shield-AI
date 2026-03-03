@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview This file implements a Genkit flow to generate voice alerts for fraud detections.
@@ -24,11 +25,11 @@ async function toWav(
   rate = 24000,
   sampleWidth = 2
 ): Promise<string> {
-  // Use a dynamic import to satisfy Turbopack environments
+  // Use a dynamic import to satisfy Turbopack/NextJS server environments
   const wav = await import('wav');
   
   return new Promise((resolve, reject) => {
-    const writer = new wav.default.Writer({
+    const writer = new (wav.default || wav).Writer({
       channels,
       sampleRate: rate,
       bitDepth: sampleWidth * 8,
@@ -69,7 +70,7 @@ const generateVoiceAlertFlow = ai.defineFlow(
           },
         },
       },
-      prompt: `Alert in ${input.language}: ${input.text}`,
+      prompt: `Security Warning in ${input.language}: ${input.text}`,
     });
 
     if (!media || !media.url) {
